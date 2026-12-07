@@ -3234,8 +3234,10 @@ export class Pointer<T = any> extends ReactiveValue<T> {
                     state.executingEffect = true;
                     const run = beginDerivedRun(state.derivedSlots);
                     try {this.setVal(transform() as T, true, true);}
-                    finally {state.derivedSlots = endDerivedRun(run);}
-                    state.executingEffect = false;
+                    finally {
+                        state.derivedSlots = endDerivedRun(run);
+                        state.executingEffect = false;
+                    }
                 }
                 // get transform value and update dependency observers
                 else {
@@ -3261,8 +3263,10 @@ export class Pointer<T = any> extends ReactiveValue<T> {
                         try {
                             state.executingEffect = true;
                             try {val = transform() as T;}
-                            finally {state.derivedSlots = endDerivedRun(run);}
-                            state.executingEffect = false;
+                            finally {
+                                state.derivedSlots = endDerivedRun(run);
+                                state.executingEffect = false;
+                            }
                             // also trigger getter if pointer is returned
                             ReactiveValue.collapseValue(val, true, true); 
                         }
