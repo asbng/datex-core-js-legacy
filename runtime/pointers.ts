@@ -1348,6 +1348,7 @@ export class Pointer<T = any> extends ReactiveValue<T> {
     public static primitive_pointers = new Map<string, WeakRef<Pointer>>();   // pointer id -> WeakRef<pointer>
 
     public static pointer_value_map  = new WeakMap<any, Pointer>(); // value -> pointer
+    static #proxyAnchors = new WeakMap<object, object>(); // original value -> proxy
     public static pointer_label_map  = new Map<string|number, Pointer>(); // label -> pointer
 
     /**
@@ -2786,6 +2787,8 @@ export class Pointer<T = any> extends ReactiveValue<T> {
                 // create proxy
 
                 const value = alreadyProxy||this.isStaticTransform ? val : this.addObjProxy((val instanceof UnresolvedValue) ? val[DX_VALUE] : val); 
+                // keep the proxy (and with it the pointer) alive as long as the original value is referenced
+                if (value !== val && value && (typeof value === "object" || typeof value === "function")) Pointer.#proxyAnchors.set(val, value);
                 // add $, $$
                 if (!(alreadyProxy||this.isStaticTransform) && typeof value !== "symbol") this.add$Properties(value);
 
@@ -3115,8 +3118,8 @@ export class Pointer<T = any> extends ReactiveValue<T> {
                 // is a static transform and show a warning
                 if (!state.isLive && !state.isFirst) {
                     state.executingEffect = true;
-                    this.setVal(transform() as T, true, true);
-                    state.executingEffect = false;
+                    try {this.setVal(transform() as T, true, true);}
+                    finally {state.executingEffect = false;}
                 }
                 // get transform value and update dependency observers
                 else {
@@ -3140,8 +3143,8 @@ export class Pointer<T = any> extends ReactiveValue<T> {
         
                         try {
                             state.executingEffect = true;
-                            val = transform() as T;
-                            state.executingEffect = false;
+                            try {val = transform() as T;}
+                            finally {state.executingEffect = false;}
                             // also trigger getter if pointer is returned
                             ReactiveValue.collapseValue(val, true, true); 
                         }
